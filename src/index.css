@@ -1,0 +1,119 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #faf3e7;
+  --surface: #fffdf9;
+  --surface-alt: #f3e8d7;
+  --ink: #3b2314;
+  --muted: #7a604e;
+  --line: #e7d8c2;
+  --accent: #d9822b;
+  --accent-hover: #c06f1e;
+  --accent-soft: #fae8d2;
+  --ok: #4f8a3c;
+  --warn: #b67d1e;
+  --bad: #c0452f;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #1d130c;
+  --surface: #2a1c12;
+  --surface-alt: #342317;
+  --ink: #f3e6d3;
+  --muted: #c0a58d;
+  --line: #43301f;
+  --accent: #e8963f;
+  --accent-hover: #f2a855;
+  --accent-soft: #3f2b19;
+  --ok: #78b75e;
+  --warn: #e0ad48;
+  --bad: #e36f58;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.mascot-beat {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: living-beat var(--bpm, 0.9s) ease-in-out infinite;
+}
+
+@keyframes living-beat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+
+.mascot-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: living-sway 4.5s ease-in-out infinite;
+}
+
+@keyframes living-sway {
+  0%, 100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-beat,
+  .mascot-sway {
+    animation: none;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-invoice {
+    display: block !important;
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 340px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+}

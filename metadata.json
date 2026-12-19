@@ -1,0 +1,6 @@
+{
+  "name": "Living Café – Quản lý quán cà phê",
+  "description": "Hệ thống quản lý quán cà phê thông minh với linh vật Living Café theo thời gian thực, bán hàng POS, pha chế Socket.IO, quản lý kho theo công thức, phân quyền 5 vai trò, nhiệm vụ điểm thưởng, gợi ý theo tâm trạng, dự báo nhu cầu và truy xuất QR lô hạt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

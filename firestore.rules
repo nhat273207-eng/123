@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'puddingcaramel.dgntg.1203@gmail.com';
+    }
+
+    function isValidCafeSnapshot(data) {
+      return data.keys().hasAll([
+          'ownerId', 'shopName', 'dailyTarget', 'ordersCompleted',
+          'revenueTotal', 'lowStockCount', 'avgRating', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shopName', 'dailyTarget', 'ordersCompleted',
+          'revenueTotal', 'lowStockCount', 'avgRating', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+        && data.dailyTarget is number && data.dailyTarget >= 0 && data.dailyTarget <= 1000000000
+        && data.ordersCompleted is number && data.ordersCompleted >= 0 && data.ordersCompleted <= 1000000
+        && data.revenueTotal is number && data.revenueTotal >= 0 && data.revenueTotal <= 10000000000
+        && data.lowStockCount is number && data.lowStockCount >= 0 && data.lowStockCount <= 10000
+        && data.avgRating is number && data.avgRating >= 0 && data.avgRating <= 5
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidCustomerFeedback(data) {
+      return data.keys().hasAll(['authorId', 'moodKey', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'moodKey', 'rating', 'comment', 'createdAt'])
+        && data.authorId is string && isValidId(data.authorId) && data.authorId == request.auth.uid
+        && data.moodKey is string && data.moodKey in ['happy', 'tired', 'relaxed', 'sad', 'hot']
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 500
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidCoffeeLot(data) {
+      return data.keys().hasAll(['lotCode', 'ownerId', 'name', 'origin', 'roastDate', 'updatedAt'])
+        && data.keys().hasOnly(['lotCode', 'ownerId', 'name', 'origin', 'roastDate', 'updatedAt'])
+        && data.lotCode is string && data.lotCode.size() >= 3 && data.lotCode.size() <= 64 && data.lotCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.origin is string && data.origin.size() >= 1 && data.origin.size() <= 160
+        && data.roastDate is string && data.roastDate.size() >= 4 && data.roastDate.size() <= 32
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    match /cafe_snapshots/{snapshotId} {
+      allow get: if isVerified() && isValidId(snapshotId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(snapshotId) && isValidCafeSnapshot(incoming());
+      allow update: if isVerified() && isValidId(snapshotId) && isValidCafeSnapshot(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'shopName', 'dailyTarget', 'ordersCompleted', 'revenueTotal', 'lowStockCount', 'avgRating', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(snapshotId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /customer_feedback/{feedbackId} {
+      allow get: if isVerified() && isValidId(feedbackId) && (existing().authorId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(feedbackId) && isValidCustomerFeedback(incoming());
+      allow update: if isVerified() && isValidId(feedbackId) && isValidCustomerFeedback(incoming())
+        && (existing().authorId == request.auth.uid || isAdmin())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['moodKey', 'rating', 'comment']);
+      allow delete: if isVerified() && isValidId(feedbackId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    match /coffee_lots/{lotId} {
+      allow get: if isValidId(lotId);
+      allow list: if resource.data.lotCode is string;
+      allow create: if isAdmin() && isValidId(lotId) && isValidCoffeeLot(incoming());
+      allow update: if isAdmin() && isValidId(lotId) && isValidCoffeeLot(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().lotCode == existing().lotCode
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'origin', 'roastDate', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(lotId);
+    }
+  }
+}

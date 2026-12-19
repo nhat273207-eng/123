@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Living Café – Quản lý quán cà phê</title>
+<meta name="claude:search" content="Giao diện web demo quản lý quán cà phê Living Café. Người dùng bán hàng, xác nhận đơn pha chế, theo dõi kho, làm nhiệm vụ nhận điểm và xem một linh vật cây cà phê phản ánh tình hình quán. Phong cách ấm áp màu kem, nâu espresso, cam caramel; giống một phần mềm POS đơn giản.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf3e7;--card:#fff;--ink:#3b2314;--mute:#8a6f5c;--acc:#d9822b;--line:#eadcc8;--ok:#4f8a3c;--bad:#c0452f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d130c;--card:#2a1c12;--ink:#f3e6d3;--mute:#b79c84;--line:#43301f;--acc:#e8963f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d130c;--card:#2a1c12;--ink:#f3e6d3;--mute:#b79c84;--line:#43301f;--acc:#e8963f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;max-width:980px;margin:auto}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 10px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 18px 10px;max-width:980px;margin:auto}
+nav button{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:20px;cursor:pointer;font:inherit}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:980px;margin:auto;padding:0 18px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;cursor:pointer;background:var(--bg);color:var(--ink);font:inherit}
+.item.off{opacity:.4;cursor:not-allowed}.item b{display:block}.item small{color:var(--mute)}
+.item .e{font-size:28px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.bar.low i{background:var(--bad)}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--line)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.stat span{display:block;color:var(--mute);font-size:13px}.stat b{font-size:20px}
+.stat.sel{border-color:var(--acc)}
+svg [data-part]{cursor:pointer}
+.beat{transform-box:fill-box;transform-origin:center;animation:beat var(--bpm,1s) infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+select,input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.muted{color:var(--mute);font-size:14px}.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>☕ Living Café</h1><button class="btn ghost" id="theme">🌓 Sáng/Tối</button></header>
+<nav id="nav"></nav>
+<main>
+
+<section id="home">
+ <div class="grid">
+  <div class="card" style="text-align:center">
+   <svg viewBox="0 0 240 270" width="100%" style="max-width:300px" id="mascot"></svg>
+   <div class="muted">Bấm vào từng bộ phận để xem chi tiết</div>
+  </div>
+  <div>
+   <div class="card"><div class="stats" id="stats"></div></div>
+   <div class="card"><h2 id="partTitle">Tổng quan</h2><div id="partBody" class="muted">Linh vật phản ánh tình hình quán theo thời gian thực. Hãy bán vài đơn để xem nó thay đổi.</div></div>
+   <div class="card"><h2>Khách đánh giá nhanh</h2><div id="stars"></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="sell" class="hide">
+ <div class="grid">
+  <div class="card"><h2>Thực đơn</h2><div class="menu" id="menu"></div></div>
+  <div class="card"><h2>Đơn hiện tại</h2>
+   <label class="muted">Bàn: <select id="table"></select></label>
+   <div id="cart" style="margin:10px 0"></div>
+   <div class="row"><b>Tổng</b><b id="total">0đ</b></div>
+   <p><button class="btn" id="pay">Thanh toán &amp; gửi pha chế</button></p>
+  </div>
+ </div>
+</section>
+
+<section id="bar" class="hide"><div class="card"><h2>Đơn chờ pha chế</h2><div id="queue"></div></div></section>
+
+<section id="stock" class="hide"><div class="card"><h2>Tồn kho nguyên liệu</h2><div id="stockList"></div>
+ <p class="muted">Kho tự trừ theo công thức khi đơn hoàn tất. Dưới mức tối thiểu sẽ cảnh báo.</p></div></section>
+
+<section id="staff" class="hide">
+ <div class="grid">
+  <div class="card"><h2>Nhiệm vụ ca sáng</h2><div id="tasks"></div></div>
+  <div class="card"><h2>Điểm thưởng</h2><div id="level"></div></div>
+ </div>
+</section>
+
+<section id="report" class="hide"><div class="card"><h2>Báo cáo hôm nay</h2><div id="rep"></div></div></section>
+
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const money=n=>n.toLocaleString("vi-VN")+"đ";
+const ING=[{id:"cf",n:"Cà phê hạt",u:"g",s:900,min:400},{id:"sua",n:"Sữa",u:"ml",s:2400,min:800},{id:"duong",n:"Đường",u:"g",s:700,min:250},{id:"tra",n:"Trà",u:"g",s:300,min:100},{id:"matcha",n:"Bột matcha",u:"g",s:150,min:50}];
+const MENU=[{n:"Cà phê đen",p:30000,e:"☕",r:{cf:18,duong:10}},{n:"Cà phê sữa",p:35000,e:"🥛",r:{cf:18,sua:60,duong:15}},{n:"Bạc xỉu",p:39000,e:"🤍",r:{cf:12,sua:120,duong:10}},{n:"Trà đào",p:42000,e:"🍑",r:{tra:8,duong:15}},{n:"Matcha latte",p:49000,e:"🍵",r:{matcha:10,sua:150}}];
+const TASKS=[{n:"Vệ sinh máy pha",pt:10},{n:"Kiểm tra tồn sữa",pt:15},{n:"Lau bàn khu ngoài trời",pt:10},{n:"Chuẩn bị đá và ly",pt:5}];
+const BADGES=[[20,"🥉 Chăm chỉ"],[50,"🥈 Đáng tin"],[90,"🥇 Ngôi sao ca"]];
+const TARGET=400000;
+let cart={},orders=[],nextId=1,revenue=0,done=0,ratings=[5,4,4,5,3],pts=0,doneTasks=new Set(),part="all";
+
+// ---- tabs
+const TABS=[["home","🌱 Living Café"],["sell","🧾 Bán hàng"],["bar","🍹 Pha chế"],["stock","📦 Kho"],["staff","⭐ Nhiệm vụ"],["report","📊 Báo cáo"]];
+$("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+$("#nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;TABS.forEach(x=>$("#"+x[0]).classList.toggle("hide",x[0]!==t));
+ [...$("#nav").children].forEach(b=>b.classList.toggle("on",b.dataset.t===t))};
+$("#nav").children[0].click();
+$("#theme").onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme==="dark";r.dataset.theme=d?"light":"dark"};
+
+// ---- logic
+const canMake=m=>Object.entries(m.r).every(([k,v])=>ING.find(i=>i.id===k).s>=v);
+const cartTotal=()=>Object.entries(cart).reduce((s,[i,q])=>s+MENU[i].p*q,0);
+function renderMenu(){
+ $("#menu").innerHTML=MENU.map((m,i)=>`<button class="item ${canMake(m)?"":"off"}" data-i="${i}"><span class="e">${m.e}</span><b>${m.n}</b><small>${canMake(m)?money(m.p):"Hết hàng"}</small></button>`).join("");
+}
+$("#menu").onclick=e=>{const b=e.target.closest(".item");if(!b)return;const i=b.dataset.i;if(!canMake(MENU[i]))return;cart[i]=(cart[i]||0)+1;renderCart()};
+function renderCart(){
+ const es=Object.entries(cart);
+ $("#cart").innerHTML=es.length?es.map(([i,q])=>`<div class="row"><span>${MENU[i].n} × ${q}</span><span>${money(MENU[i].p*q)} <button class="btn ghost" data-rm="${i}">−</button></span></div>`).join(""):'<p class="muted">Chưa chọn món nào.</p>';
+ $("#total").textContent=money(cartTotal());$("#pay").disabled=!es.length;
+}
+$("#cart").onclick=e=>{const i=e.target.dataset.rm;if(i===undefined)return;if(--cart[i]<=0)delete cart[i];renderCart()};
+$("#table").innerHTML=[1,2,3,4,5,6].map(n=>`<option>Bàn ${n}</option>`).join("");
+$("#pay").onclick=()=>{
+ orders.push({id:nextId++,table:$("#table").value,items:{...cart},total:cartTotal()});
+ cart={};renderCart();renderQueue();$("#nav").children[2].click();
+};
+function renderQueue(){
+ $("#queue").innerHTML=orders.length?orders.map(o=>`<div class="row"><div><b>#${o.id} · ${o.table}</b><br><span class="muted">${Object.entries(o.items).map(([i,q])=>MENU[i].n+" ×"+q).join(", ")}</span></div><button class="btn" data-done="${o.id}">Xong món ✓</button></div>`).join(""):'<p class="muted">Không có đơn chờ.</p>';
+}
+$("#queue").onclick=e=>{ // luồng hoàn tất đơn: ghi nhận → trừ kho → doanh thu → cảnh báo → cập nhật linh vật
+ const id=e.target.dataset.done;if(!id)return;const k=orders.findIndex(o=>o.id==id),o=orders.splice(k,1)[0];
+ Object.entries(o.items).forEach(([i,q])=>Object.entries(MENU[i].r).forEach(([g,v])=>{const x=ING.find(z=>z.id===g);x.s=Math.max(0,x.s-v*q)}));
+ revenue+=o.total;done++;refresh();
+};
+
+function renderStock(){
+ $("#stockList").innerHTML=ING.map(i=>{const pct=Math.min(100,i.s/(i.min*4)*100),low=i.s<i.min;
+ return `<div style="margin-bottom:12px"><div class="row" style="border:0"><span>${i.n} ${low?'<span class="tag" style="color:var(--bad)">⚠ Sắp hết</span>':""}</span><span>${i.s} ${i.u} <span class="muted">(tối thiểu ${i.min})</span></span></div><div class="bar ${low?"low":""}"><i style="width:${pct}%"></i></div></div>`}).join("")+'<button class="btn ghost" id="restock">+ Nhập kho thêm</button>';
+ $("#restock").onclick=()=>{ING.forEach(i=>i.s+=i.min*2);refresh()};
+}
+function renderTasks(){
+ $("#tasks").innerHTML=TASKS.map((t,i)=>`<label class="row"><span><input type="checkbox" data-t="${i}" ${doneTasks.has(i)?"checked disabled":""}> ${t.n}</span><span class="tag">+${t.pt} điểm</span></label>`).join("");
+ const lv=Math.floor(pts/30)+1,got=BADGES.filter(b=>pts>=b[0]).map(b=>b[1]);
+ $("#level").innerHTML=`<p style="font-size:28px;margin:0"><b>${pts}</b> điểm · Cấp ${lv}</p><div class="bar"><i style="width:${pts%30/30*100}%;background:var(--acc)"></i></div><p class="muted">Huy hiệu: ${got.length?got.join(" · "):"chưa có"}</p>`;
+}
+$("#tasks").onchange=e=>{const i=e.target.dataset.t;if(i===undefined||doneTasks.has(+i))return;doneTasks.add(+i);pts+=TASKS[i].pt;renderTasks()};
+
+function renderReport(){
+ const avg=(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1);
+ $("#rep").innerHTML=[["Doanh thu",money(revenue)],["Đơn hoàn tất",done],["Đánh giá TB",avg+" / 5"],["Đạt mục tiêu ngày",Math.round(revenue/TARGET*100)+"%"]].map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+}
+
+// ---- Living Café mascot
+const avg=()=>ratings.reduce((a,b)=>a+b,0)/ratings.length;
+function health(){
+ const worst=Math.min(...ING.map(i=>i.s/i.min));
+ return {bpm:Math.min(140,60+done*10),stock:worst>=1.5?"ok":worst>=1?"warn":"low",mood:avg()>=4?"happy":avg()>=3?"ok":"sad",grow:Math.min(1,revenue/TARGET)};
+}
+function renderMascot(){
+ const h=health(),leaf={ok:"#4f8a3c",warn:"#b6a63a",low:"#9a6a3a"}[h.stock],fl=Math.floor(h.grow*3.99);
+ const mouth={happy:"M95 225 Q120 245 145 225",ok:"M100 232 L140 232",sad:"M98 240 Q120 220 142 240"}[h.mood];
+ const leaves=[[85,150,-35],[155,150,35],[90,115,-30],[150,115,30]].map(l=>`<ellipse cx="${l[0]}" cy="${l[1]}" rx="30" ry="12" fill="${leaf}" transform="rotate(${l[2]} ${l[0]} ${l[1]})"/>`).join("");
+ const flowers=[[120,62],[96,80],[144,80]].slice(0,Math.min(3,fl)).map(f=>`<circle cx="${f[0]}" cy="${f[1]}" r="9" fill="#e0524a"/><circle cx="${f[0]}" cy="${f[1]}" r="3" fill="#fbd24a"/>`).join("");
+ $("#mascot").innerHTML=`<rect x="0" y="0" width="240" height="270" rx="18" fill="none"/>
+ <rect x="116" y="70" width="8" height="125" rx="4" fill="#6a8f3a"/>
+ <g data-part="stomach">${leaves}</g>
+ <g data-part="growth"><circle cx="120" cy="52" r="14" fill="${fl?"#6a8f3a":"#8aa75a"}"/>${flowers}</g>
+ <path d="M70 195 H170 L158 262 H82 Z" fill="#6b3f26" data-part="mood"/>
+ <g data-part="mood"><circle cx="100" cy="212" r="5" fill="#fff"/><circle cx="140" cy="212" r="5" fill="#fff"/><path d="${mouth}" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+ <text x="196" y="50" font-size="30" text-anchor="middle" class="beat" style="--bpm:${(60/h.bpm).toFixed(2)}s" data-part="heart">❤️</text>`;
+ const S=[["heart","❤️ Nhịp tim",h.bpm+" bpm"],["stomach","🌿 Dạ dày",{ok:"No đủ",warn:"Hơi đói",low:"Đang đói!"}[h.stock]],["mood","😊 Tâm trạng",{happy:"Vui",ok:"Bình thường",sad:"Buồn"}[h.mood]],["growth","🌸 Sức lớn",Math.round(h.grow*100)+"%"]];
+ $("#stats").innerHTML=S.map(s=>`<div class="stat ${part===s[0]?"sel":""}" data-part="${s[0]}"><span>${s[1]}</span><b>${s[2]}</b></div>`).join("");
+ const low=ING.filter(i=>i.s<i.min).map(i=>i.n);
+ const D={heart:["Nhịp tim · số đơn",`Đã hoàn tất ${done} đơn. Càng nhiều đơn, tim đập càng nhanh.`],
+  stomach:["Dạ dày · tồn kho",low.length?`Sắp hết: ${low.join(", ")}. Linh vật “kêu đói” và lá úa dần.`:"Nguyên liệu đều trên mức tối thiểu."],
+  mood:["Tâm trạng · đánh giá khách",`Đánh giá trung bình ${avg().toFixed(1)}/5 từ ${ratings.length} lượt.`],
+  growth:["Sức lớn · doanh thu",`${money(revenue)} / mục tiêu ${money(TARGET)}. Đạt mốc sẽ ra hoa, ra quả.`]}[part];
+ if(D){$("#partTitle").textContent=D[0];$("#partBody").textContent=D[1]}
+}
+document.addEventListener("click",e=>{const p=e.target.closest("[data-part]");if(p&&p.dataset.part){part=p.dataset.part;renderMascot()}});
+$("#stars").innerHTML=[1,2,3,4,5].map(n=>`<button class="btn ghost" data-star="${n}">${n}★</button>`).join(" ");
+$("#stars").onclick=e=>{const n=e.target.dataset.star;if(!n)return;ratings.push(+n);refresh()};
+
+function refresh(){renderMenu();renderQueue();renderStock();renderReport();renderMascot()}
+renderCart();renderTasks();refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "CafeSnapshot": {
+      "title": "CafeSnapshot",
+      "description": "Cloud backup snapshot of non-sensitive Living Café operational state synced by authenticated shop owner or staff.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dailyTarget": {
+          "type": "number"
+        },
+        "ordersCompleted": {
+          "type": "number"
+        },
+        "revenueTotal": {
+          "type": "number"
+        },
+        "lowStockCount": {
+          "type": "number"
+        },
+        "avgRating": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "shopName", "dailyTarget", "ordersCompleted", "revenueTotal", "lowStockCount", "avgRating", "updatedAt"]
+    },
+    "CustomerFeedback": {
+      "title": "CustomerFeedback",
+      "description": "Mood-based customer review synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moodKey": {
+          "type": "string",
+          "enum": ["happy", "tired", "relaxed", "sad", "hot"]
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorId", "moodKey", "rating", "comment", "createdAt"]
+    },
+    "CoffeeLotRecord": {
+      "title": "CoffeeLotRecord",
+      "description": "Coffee bean lot origin metadata for QR traceability.",
+      "type": "object",
+      "properties": {
+        "lotCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "roastDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lotCode", "ownerId", "name", "origin", "roastDate", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/cafe_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/CafeSnapshot" },
+      "description": "Owner-scoped operational health snapshots for cross-device cloud backup."
+    },
+    "/customer_feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/CustomerFeedback" },
+      "description": "Authenticated customer mood feedback entries."
+    },
+    "/coffee_lots/{lotId}": {
+      "schema": { "$ref": "#/entities/CoffeeLotRecord" },
+      "description": "QR traceable coffee bean lots managed by the shop owner."
+    }
+  }
+}
